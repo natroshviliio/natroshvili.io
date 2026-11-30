@@ -6,13 +6,19 @@ import axios from "axios";
 
 type AiResponse = {
     status: boolean;
-    content?: string;
+    content?: {
+        type: string;
+        content: string;
+    };
     message?: string;
 };
 
 type Content = {
     type: string;
-    content: string | undefined;
+    content: {
+        type: string;
+        content: string | undefined;
+    };
     successStatus: boolean;
 };
 
@@ -40,7 +46,7 @@ const AIChatBox = () => {
         if (!message) return;
 
         setPrompt("");
-        setContent((content) => [...content, { type: "user", content: message, successStatus: true }]);
+        setContent((content) => [...content, { type: "user", content: { type: "text_message", content: message }, successStatus: true }]);
         setWriting(true);
 
         try {
@@ -49,7 +55,11 @@ const AIChatBox = () => {
 
             setContent((content) => [
                 ...content,
-                { type: "assistant", content: data.status ? data.content : data.message, successStatus: data.status },
+                {
+                    type: "assistant",
+                    content: { type: "text_message", content: data.status ? data.content?.content : data.message },
+                    successStatus: data.status,
+                },
             ]);
             chatRef.current?.lastElementChild?.scrollIntoView({ behavior: "smooth" });
             setWriting(false);
@@ -94,7 +104,7 @@ const AIChatBox = () => {
                                 initial={{ y: 50, opacity: 0 }}
                                 animate={{ y: 0, opacity: 1, transition: { duration: 0.8 } }}
                                 className={`p-5 ${c.type === "user" ? "ml-auto" : ""} ${!c.successStatus ? "text-red-400" : ""}`}
-                                dangerouslySetInnerHTML={{ __html: c.content || "" }}
+                                dangerouslySetInnerHTML={{ __html: c.content.content || "" }}
                             />
                         );
                     })}
