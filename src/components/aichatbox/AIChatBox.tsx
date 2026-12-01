@@ -57,7 +57,7 @@ const AIChatBox = () => {
                 ...content,
                 {
                     type: "assistant",
-                    content: { type: "text_message", content: data.status ? data.content?.content : data.message },
+                    content: { type: data.content?.type || "text_response", content: data.status ? data.content?.content : data.message },
                     successStatus: data.status,
                 },
             ]);
@@ -98,15 +98,29 @@ const AIChatBox = () => {
                     <PlainResponse text="// connection successful!" delay={3.5} />
                     <PlainResponse text="// assistant is ready to respond, ask something about [Ioane Natroshvili]" delay={4} />
                     {content.map((c, i) => {
-                        return (
-                            <motion.div
-                                key={i}
-                                initial={{ y: 50, opacity: 0 }}
-                                animate={{ y: 0, opacity: 1, transition: { duration: 0.8 } }}
-                                className={`p-5 ${c.type === "user" ? "ml-auto" : ""} ${!c.successStatus ? "text-red-400" : ""}`}
-                                dangerouslySetInnerHTML={{ __html: c.content.content || "" }}
-                            />
-                        );
+                        console.log(c);
+
+                        if (c.content.type === "image_response") {
+                            return (
+                                <img
+                                    key={i}
+                                    src={`https://pub-d85da9c9c4834c3c8f6d445aa393754b.r2.dev/${c.content.content}`}
+                                    width={748}
+                                    height={748}
+                                    alt=""
+                                />
+                            );
+                        } else {
+                            return (
+                                <motion.div
+                                    key={i}
+                                    initial={{ y: 50, opacity: 0 }}
+                                    animate={{ y: 0, opacity: 1, transition: { duration: 0.8 } }}
+                                    className={`p-5 ${c.type === "user" ? "ml-auto" : ""} ${!c.successStatus ? "text-red-400" : ""}`}
+                                    dangerouslySetInnerHTML={{ __html: c.content.content || "" }}
+                                />
+                            );
+                        }
                     })}
                 </div>
             )}
