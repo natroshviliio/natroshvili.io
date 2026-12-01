@@ -10,11 +10,15 @@
         "preview": "vite preview"
     },
     "dependencies": {
+        "@assistant-ui/react": "^0.15.38",
+        "@assistant-ui/react-markdown": "^0.14.26",
         "@tailwindcss/vite": "^4.3.3",
         "axios": "^1.20.0",
+        "lucide-react": "^1.85.0",
         "motion": "^13.4.0",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
+        "remark-gfm": "^4.0.1",
         "tailwindcss": "^4.3.3"
     },
     "devDependencies": {

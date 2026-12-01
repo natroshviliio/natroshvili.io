@@ -1,8 +1,11 @@
 import { motion } from "motion/react";
-import HideIP from "./HideIP";
-import PlainResponse from "./PlainResponse";
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import axios from "axios";
+import { MessagePartPrimitive, TextMessagePartProvider } from "@assistant-ui/react";
+import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
+import remarkGfm from "remark-gfm";
+import "./style/aui.css";
+import { Maximize2, Play } from "lucide-react";
 
 type AiResponse = {
     status: boolean;
@@ -24,6 +27,7 @@ type Content = {
 
 const AIChatBox = () => {
     const [chatBoxOpen, setChatBoxOpen] = useState(false);
+    const [chatBoxMaximized, setChatBoxMaximized] = useState(false);
     const [chatBoxFirstOpen, setChatBoxFirstOpen] = useState(false);
     const [prompt, setPrompt] = useState("");
     const [content, setContent] = useState<Content[]>([]);
@@ -37,6 +41,9 @@ const AIChatBox = () => {
     const toggleChatBox = () => {
         setChatBoxOpen(!chatBoxOpen);
         if (!chatBoxFirstOpen) setChatBoxFirstOpen(true);
+    };
+    const toggleMaximizeChatBox = () => {
+        setChatBoxMaximized(!chatBoxMaximized);
     };
 
     const sendPrompt = async (e: KeyboardEvent<HTMLInputElement>) => {
@@ -73,58 +80,83 @@ const AIChatBox = () => {
         chatRef.current?.lastElementChild?.scrollIntoView({ behavior: "smooth" });
     }, [content]);
 
+    useEffect(() => {
+        const viewport = chatRef.current;
+
+        if (!viewport) return;
+
+        const observer = new MutationObserver(() => {
+            viewport.scrollTop = viewport.scrollHeight;
+        });
+
+        observer.observe(viewport, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+        });
+
+        return () => observer.disconnect();
+    }, [content]);
+
     return (
         <div
             className={`
-            fixed flex flex-col ${chatBoxOpen ? "top-0 left-0 w-full h-full xl:h-170 xl:w-1/3" : "h-17 w-45 xl:h-17 xl:w-60 rounded-2xl"} shadow-[0_0_20px_-5px]
-            shadow-accent-tertiary xl:top-auto xl:left-auto right-10 bottom-10 bg-[#0f001b]
-            xl:rounded-xl z-999 border border-purple-950
+            fixed flex flex-col ${chatBoxOpen ? (chatBoxMaximized ? "top-0 left-0 w-full h-full xl:h-[93%] xl:w-[97%]" : "top-0 left-0 w-full h-full xl:h-170 xl:w-1/3") : "h-17 w-45 xl:h-17 xl:w-80 rounded-2xl"}
+            shadow-[0_0_20px_-5px]
+            shadow-amber-950 xl:top-auto xl:left-auto right-10 bottom-10 bg-black
+            xl:rounded-xl z-999 border border-lime-900
             overflow-hidden transition-all duration-200
         `}>
             <div className="p-5 font-mono text-sm xl:text-lg flex justify-between items-center select-none">
                 <span>AI Assistant</span>
-                <span className={`text-xl ${chatBoxOpen ? "rotate-90" : "-rotate-90"} cursor-pointer`} onClick={toggleChatBox}>
-                    ▶
-                </span>
+                <div className="flex gap-x-10">
+                    {chatBoxOpen && <Maximize2 className={`cursor-pointer hidden xl:block`} onClick={toggleMaximizeChatBox} />}
+                    <Play className={`text-xl ${chatBoxOpen ? "rotate-90" : "rotate-0"} cursor-pointer`} onClick={toggleChatBox} />
+                </div>
             </div>
             {chatBoxFirstOpen && (
-                <div className="flex flex-col gap-2 flex-2 overflow-y-auto px-10 py-5 font-mono text-electric-green" ref={chatRef}>
-                    <PlainResponse text="// initializing chatbox..." delay={0} />
-                    <HideIP start="// connecting to [148.200." middle="▇" end=".182]" delay={0.5} />
-                    <HideIP start="// connecting to [225.27." middle="▇" end=".110]" delay={1} />
-                    <HideIP start="// waiting response from [148.200." middle="▇" end=".182]" delay={1.5} />
-                    <PlainResponse text="// response status [OK]" delay={2} />
-                    <PlainResponse text="// connecting to the assistant..." delay={2.5} />
-                    <PlainResponse text="// connection successful!" delay={3.5} />
-                    <PlainResponse text="// assistant is ready to respond, ask something about [Ioane Natroshvili]" delay={4} />
+                <div className="flex flex-col gap-0 flex-2 overflow-y-auto px-10 py-5 font-monaco text-electric-green aui" ref={chatRef}>
+                    <TextMessagePartProvider text="**Welcome!**" isRunning={true}>
+                        <MarkdownTextPrimitive smooth={{ drainMs: 500, maxCharIntervalMs: 50, maxCharsPerFrame: 2 }} remarkPlugins={[remarkGfm]} />
+                    </TextMessagePartProvider>
+                    <TextMessagePartProvider
+                        text="_The AI assistant_ **[Echo]** _is designed to provide additional information about Ioane Natroshvili and perform various tasks, such as generating images._"
+                        isRunning={true}>
+                        <MarkdownTextPrimitive smooth={{ drainMs: 500, maxCharIntervalMs: 50, maxCharsPerFrame: 2 }} remarkPlugins={[remarkGfm]} />
+                    </TextMessagePartProvider>
+                    <TextMessagePartProvider text="**example:** _generate image of beautiful mountains_" isRunning={true}>
+                        <MarkdownTextPrimitive smooth={{ drainMs: 500, maxCharIntervalMs: 50, maxCharsPerFrame: 2 }} remarkPlugins={[remarkGfm]} />
+                    </TextMessagePartProvider>
                     {content.map((c, i) => {
                         console.log(c);
 
                         if (c.content.type === "image_response") {
                             return (
-                                <img
-                                    key={i}
-                                    src={`https://pub-d85da9c9c4834c3c8f6d445aa393754b.r2.dev/${c.content.content}`}
-                                    width={748}
-                                    height={748}
-                                    alt=""
-                                />
+                                <TextMessagePartProvider key={i} text={c.content.content || ""} isRunning={true}>
+                                    <MessagePartPrimitive.Image
+                                        src={`https://pub-d85da9c9c4834c3c8f6d445aa393754b.r2.dev/${c.content.content}`}
+                                        width={768}
+                                        height={768}
+                                        alt={c.content.content}
+                                        className="rounded-lg"
+                                    />
+                                </TextMessagePartProvider>
                             );
                         } else {
                             return (
-                                <motion.div
-                                    key={i}
-                                    initial={{ y: 50, opacity: 0 }}
-                                    animate={{ y: 0, opacity: 1, transition: { duration: 0.8 } }}
-                                    className={`p-5 ${c.type === "user" ? "ml-auto" : ""} ${!c.successStatus ? "text-red-400" : ""}`}
-                                    dangerouslySetInnerHTML={{ __html: c.content.content || "" }}
-                                />
+                                <TextMessagePartProvider key={i} text={c.content.content || ""} isRunning={c.type !== "user"}>
+                                    <MarkdownTextPrimitive
+                                        smooth={{ drainMs: 500, maxCharIntervalMs: 50, maxCharsPerFrame: 2 }}
+                                        remarkPlugins={[remarkGfm]}
+                                        className={`p-5 ${c.type === "user" ? "ml-auto" : ""} ${!c.successStatus ? "text-red-400" : ""} ${chatBoxMaximized ? "max-w-[50%]" : ""}`}
+                                    />
+                                </TextMessagePartProvider>
                             );
                         }
                     })}
                 </div>
             )}
-            <div className="px-10 py-5 font-mono text-electric-green border-0 border-t border-purple-950 shadow-[0_-1px_5px_-2px] shadow-accent-tertiary">
+            <div className="px-10 py-5 font-mono text-electric-green border-0 border-t border-lime-900 shadow-accent-tertiary">
                 <motion.div className="flex text-nowrap gap-4 glow-green">
                     <span>user_prompt:</span>
                     <input
