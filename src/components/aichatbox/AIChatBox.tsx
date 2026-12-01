@@ -5,7 +5,7 @@ import { MessagePartPrimitive, TextMessagePartProvider } from "@assistant-ui/rea
 import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
 import remarkGfm from "remark-gfm";
 import "./style/aui.css";
-import { Maximize2, Play } from "lucide-react";
+import { LoaderCircle, Maximize2, Play } from "lucide-react";
 
 type AiResponse = {
     status: boolean;
@@ -78,9 +78,7 @@ const AIChatBox = () => {
 
     useEffect(() => {
         chatRef.current?.lastElementChild?.scrollIntoView({ behavior: "smooth" });
-    }, [content]);
 
-    useEffect(() => {
         const viewport = chatRef.current;
 
         if (!viewport) return;
@@ -157,7 +155,7 @@ const AIChatBox = () => {
                 </div>
             )}
             <div className="px-10 py-5 font-mono text-electric-green border-0 border-t border-lime-900 shadow-accent-tertiary">
-                <motion.div className="flex text-nowrap gap-4 glow-green">
+                <motion.div className="flex text-nowrap gap-4 glow-green relative">
                     <span>user_prompt:</span>
                     <input
                         type="text"
@@ -168,6 +166,11 @@ const AIChatBox = () => {
                         onKeyDown={sendPrompt}
                         disabled={writing}
                     />
+                    {writing && (
+                        <div className="animate-spin">
+                            <LoaderCircle />
+                        </div>
+                    )}
                 </motion.div>
             </div>
         </div>
