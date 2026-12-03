@@ -6,21 +6,26 @@ import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
 import remarkGfm from "remark-gfm";
 import "./style/aui.css";
 import { LoaderCircle, Maximize2, Play } from "lucide-react";
+import { v4 } from "uuid";
 
-type AiResponse = {
+type AssistantResponse = {
     status: boolean;
-    content?: {
-        type: string;
-        content: string;
+    assistant_response: {
+        content_type: "image_response" | "text_response";
+        text?: string;
+        image_url?: string;
+        prompt_id?: string;
     };
-    message?: string;
+    error_message?: string;
 };
 
 type Content = {
     type: string;
     content: {
-        type: string;
-        content: string | undefined;
+        content_type: "image_response" | "text_response";
+        text?: string;
+        image_url?: string;
+        prompt_id?: string;
     };
     successStatus: boolean;
 };
@@ -32,6 +37,17 @@ const AIChatBox = () => {
     const [prompt, setPrompt] = useState("");
     const [content, setContent] = useState<Content[]>([]);
     const [writing, setWriting] = useState(false);
+
+    const [clientId] = useState<string>(() => {
+        let id = localStorage.getItem("client_id");
+
+        if (!id) {
+            id = v4();
+            localStorage.setItem("client_id", id);
+        }
+
+        return id;
+    });
 
     const chatRef = useRef<HTMLDivElement>(null);
     const textInputRef = useRef<HTMLInputElement>(null);
@@ -53,21 +69,41 @@ const AIChatBox = () => {
         if (!message) return;
 
         setPrompt("");
-        setContent((content) => [...content, { type: "user", content: { type: "text_message", content: message }, successStatus: true }]);
+
+        setContent((content) => [
+            ...content,
+            {
+                type: "user",
+                content: {
+                    content_type: "text_response",
+                    text: message,
+                },
+                successStatus: true,
+            },
+        ]);
         setWriting(true);
 
         try {
-            const response = await axios.post(import.meta.env.VITE_API_URL + "/chat", { prompt: message });
-            const data: AiResponse = await response.data;
+            const assistant_response = await axios.post(import.meta.env.VITE_API_URL + "/chat", { client_id: clientId, prompt: message });
+            const response: AssistantResponse = await assistant_response.data;
+            console.log(response);
 
-            setContent((content) => [
-                ...content,
-                {
-                    type: "assistant",
-                    content: { type: data.content?.type || "text_response", content: data.status ? data.content?.content : data.message },
-                    successStatus: data.status,
-                },
-            ]);
+            const content_type = response.assistant_response.content_type;
+
+            if (response.status && (content_type === "image_response" || content_type === "text_response"))
+                setContent((content) => [
+                    ...content,
+                    {
+                        type: "assistant",
+                        content: {
+                            content_type,
+                            text: response.status ? response.assistant_response.text : response.error_message,
+                            image_url: response.assistant_response.image_url,
+                            prompt_id: response.assistant_response.prompt_id,
+                        },
+                        successStatus: response.status,
+                    },
+                ]);
             chatRef.current?.lastElementChild?.scrollIntoView({ behavior: "smooth" });
             setWriting(false);
             textInputRef.current?.focus();
@@ -118,7 +154,7 @@ const AIChatBox = () => {
                         <MarkdownTextPrimitive smooth={{ drainMs: 500, maxCharIntervalMs: 50, maxCharsPerFrame: 2 }} remarkPlugins={[remarkGfm]} />
                     </TextMessagePartProvider>
                     <TextMessagePartProvider
-                        text="_The AI assistant_ **[Echo]** _is designed to provide additional information about Ioane Natroshvili and perform various tasks, such as generating images._"
+                        text="**basic**: _The AI assistant_ **[Echo]** _is designed to provide additional information about Ioane Natroshvili and perform various tasks, such as generating images._"
                         isRunning={true}>
                         <MarkdownTextPrimitive smooth={{ drainMs: 500, maxCharIntervalMs: 50, maxCharsPerFrame: 2 }} remarkPlugins={[remarkGfm]} />
                     </TextMessagePartProvider>
@@ -126,23 +162,21 @@ const AIChatBox = () => {
                         <MarkdownTextPrimitive smooth={{ drainMs: 500, maxCharIntervalMs: 50, maxCharsPerFrame: 2 }} remarkPlugins={[remarkGfm]} />
                     </TextMessagePartProvider>
                     {content.map((c, i) => {
-                        console.log(c);
-
-                        if (c.content.type === "image_response") {
+                        if (c.content.content_type === "image_response") {
                             return (
-                                <TextMessagePartProvider key={i} text={c.content.content || ""} isRunning={true}>
+                                <TextMessagePartProvider key={c.content.prompt_id || i} text="" isRunning={true}>
                                     <MessagePartPrimitive.Image
-                                        src={`https://pub-d85da9c9c4834c3c8f6d445aa393754b.r2.dev/${c.content.content}`}
+                                        src={`${c.content.image_url}`}
                                         width={768}
                                         height={768}
-                                        alt={c.content.content}
+                                        alt={c.content.prompt_id}
                                         className="rounded-lg"
                                     />
                                 </TextMessagePartProvider>
                             );
                         } else {
                             return (
-                                <TextMessagePartProvider key={i} text={c.content.content || ""} isRunning={c.type !== "user"}>
+                                <TextMessagePartProvider key={i} text={c.content.text || "error: something wrong..."} isRunning={c.type !== "user"}>
                                     <MarkdownTextPrimitive
                                         smooth={{ drainMs: 500, maxCharIntervalMs: 50, maxCharsPerFrame: 2 }}
                                         remarkPlugins={[remarkGfm]}
